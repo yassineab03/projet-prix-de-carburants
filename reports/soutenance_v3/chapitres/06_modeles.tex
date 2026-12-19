@@ -1,0 +1,112 @@
+\chapter{Modélisation et entraînement}
+\sous{Question de généralisation}
+Nous évaluons la capacité d'un modèle à estimer le prix d'une station dont il n'a jamais vu les données. Le découpage aléatoire groupé réserve environ 20~\% des stations au test avec une graine de 42. Tous les prix d'une station restent du même côté. Pour le gazole, l'instantané contient 6\,621 stations d'apprentissage et 1\,664 de test. Le quotidien en contient respectivement 6\,489 et 1\,620.
+
+Nous reprenons le découpage du notebook 01 et reconstruisons les variables après l'enrichissement. Un modèle par carburant utilise la région, le code routier, l'enseigne et les six variables de services. L'identifiant, les coordonnées, le prix des autres carburants et la date de mise à jour sont exclus.
+
+\sous{Validation et réglages}
+Sur les seules stations d'apprentissage, la validation croisée en trois plis affecte successivement chaque groupe à la validation. L'encodage des catégories en indicateurs binaires et la standardisation numérique sont ajustés à nouveau dans chaque pli. Les modalités comptant moins de 20 occurrences sont regroupées. Une enseigne sans correspondance reçoit une modalité spécifique.
+
+Nous comparons des réglages limités et reproductibles. Pour Ridge, $\alpha$ vaut 1 ou 20. La profondeur des arbres simples est de 4 ou 8. Les forêts de 70 arbres imposent 5 ou 20 observations par feuille. Le gradient boosting par histogrammes utilise 80 itérations et au plus 7 ou 15 feuilles par arbre. La sélection repose sur la moyenne des scores de validation.
+
+\sous{Comment lire les métriques ?}
+Pour $n$ stations, $y_i$ désigne le prix observé en centimes par litre et $\hat y_i$ le prix estimé. Nous calculons
+\[
+\mathrm{MAE}=\frac{1}{n}\sum_{i=1}^{n}|y_i-\hat y_i|,\qquad
+\mathrm{RMSE}=\sqrt{\frac{1}{n}\sum_{i=1}^{n}(y_i-\hat y_i)^2}.
+\]
+La MAE représente l'écart absolu moyen. La RMSE donne davantage de poids aux grandes erreurs. Le coefficient $R^2$ compare la somme des erreurs quadratiques à la dispersion autour du prix moyen du test.
+
+Pour la classification, le F1 macro donne le même poids aux trois niveaux de prix. Nous maximisons ce score en validation. L'exactitude complète la lecture en indiquant la proportion de classes correctement prédites.
+\clearpage\renewcommand{\arraystretch}{1.06}\setlength{\parskip}{3pt}\section{Comparaison des modèles de régression}
+\subsection*{Comparaison en validation croisée}
+Le tableau indique le meilleur réglage de chaque famille sur le gazole. Les erreurs sont exprimées en centimes par litre. Une valeur faible est préférable.
+\begin{center}
+\captionof{table}{Erreur de validation croisée sur le gazole}\begin{tabular}{@{}lrr@{}}\toprule
+Modèle & MAE instantané & MAE quotidien\\\midrule
+Médiane d'apprentissage & 7,541 & 7,355\\
+Régression linéaire & 5,143 & 5,000\\
+Ridge & 5,144 & 5,003\\
+Arbre de décision & 5,418 & 5,279\\
+Forêt aléatoire & \textbf{4,934} & 4,875\\
+Gradient boosting & 4,940 & \textbf{4,820}\\\bottomrule
+\end{tabular}
+\end{center}
+La forêt aléatoire et le gradient boosting se tiennent à moins de 0,01~c\texteuro{}/L sur l'instantané. Cet écart est inférieur à la dispersion des scores entre les trois plis. On ne peut donc pas affirmer qu'une famille domine systématiquement l'autre.
+
+\subsection*{Performance sur les stations de test}
+\begin{center}
+\captionof{table}{Résultats sur les stations réservées au test}\begin{tabular}{@{}llrrr@{}}\toprule
+Flux & Modèle & MAE & RMSE & $R^2$\\\midrule
+Instantané & Médiane & 7,58 & 10,15 & $-0,059$\\
+ & Forêt aléatoire & 5,01 & 6,67 & 0,543\\
+Quotidien & Médiane & 7,18 & 9,55 & $-0,031$\\
+ & Gradient boosting & 4,86 & 6,36 & 0,543\\\bottomrule
+\end{tabular}
+\end{center}
+Le modèle retenu réduit l'erreur absolue moyenne d'environ 34~\% sur l'instantané et 32~\% sur le quotidien par rapport à la médiane du même flux. Pour un plein de 50 litres, l'erreur absolue moyenne de l'instantané correspond à environ 2,50~\texteuro{}.
+
+\subsection*{Transfert aux autres carburants}
+Nous réentraînons la configuration retenue sur le gazole pour chaque produit de l'instantané. Les performances diffèrent selon le carburant et la taille du test.
+\begin{center}\small
+\captionof{table}{Transfert du modèle aux cinq autres carburants}\begin{tabular}{@{}lrrrr@{}}\toprule
+Produit & Stations de test & MAE médiane & MAE modèle & $R^2$\\\midrule
+E10 & 1\,331 & 4,59 & 3,37 & 0,477\\
+E85 & 563 & 4,97 & 2,82 & 0,586\\
+GPLc & 139 & 5,94 & 4,68 & 0,262\\
+SP95 & 360 & 3,89 & 3,35 & 0,210\\
+SP98 & 1\,267 & 4,17 & 3,08 & 0,526\\\bottomrule
+\end{tabular}
+\end{center}
+Le gain est limité pour le SP95. Sur le GPLc, les 139 stations de test justifient une prudence supplémentaire.
+
+\clearpage\renewcommand{\arraystretch}{1.22}\setlength{\parskip}{5pt}\section{Classification et interprétation des facteurs}
+\subsection*{Peut-on distinguer trois niveaux de prix ?}
+Chaque pli définit deux seuils à partir des terciles du gazole d'apprentissage. Pour le modèle final de l'instantané, les seuils sont de 192,9 et 199,9~c\texteuro{}/L. Un prix égal à un seuil reste dans la catégorie inférieure. Les trois classes décrivent donc une position relative dans le flux étudié.
+
+Nous comparons régression logistique, voisins proches, arbre, forêt et gradient boosting. Sur le test de l'instantané, le boosting classe correctement 63,8~\% des stations, contre 33,3~\% pour la classe majoritaire. Sur le quotidien, la régression logistique atteint 63,6~\%, contre 37,5~\%. Les scores F1 macro correspondants sont 0,637 et 0,630.
+\graph{.97}{instantane_v2_test.png}{Prédictions et matrice de confusion du gazole}{Gazole, instantané v2. À gauche, la diagonale correspond à une prédiction parfaite. À droite, la diagonale de la matrice regroupe les classes correctement prédites.}
+
+\subsection*{Contribution à la prédiction du prix}
+Nous mélangeons les valeurs d'un facteur entre les stations de test quinze fois et mesurons l'augmentation moyenne de la MAE. Les variables de services sont déplacées ensemble pour préserver leurs combinaisons.
+\begin{center}
+\captionof{table}{Importance prédictive des quatre familles de facteurs}\begin{tabular}{@{}lrr@{}}\toprule
+Facteur permuté & Instantané (c\texteuro{}/L) & Quotidien (c\texteuro{}/L)\\\midrule
+Enseigne & 2,83 & 2,42\\
+Type de route & 0,68 & 0,77\\
+Services & 0,52 & 0,37\\
+Région & 0,45 & 0,43\\\bottomrule
+\end{tabular}
+\end{center}
+L'enseigne fournit le signal prédictif le plus important dans les deux flux. Le chiffre de 2,83 mesure une dégradation de la prédiction. Il ne représente pas une différence de prix entre deux marques.
+
+Une régression Ridge complémentaire compare, pour chaque station de test, deux prédictions qui diffèrent seulement par le code routier. Le contraste moyen autoroute moins route vaut 13,21~c\texteuro{}/L dans l'instantané et 13,84 dans le quotidien. Cette moyenne ajustée et l'écart brut entre médianes répondent à des questions différentes. Aucune des deux ne démontre un effet causal.
+
+\clearpage
+\section{Analyse des erreurs selon le type de route}
+La MAE nationale agrège des stations très différentes. Pour vérifier à qui s'applique cette moyenne, nous avons rapproché les prédictions de test du gazole et le type de route par identifiant de station. Les modèles et leurs prédictions sont inchangés. Nous distinguons le biais moyen, qui conserve le signe de l'erreur, et son amplitude absolue.
+\[
+e_i=\widehat{y}_i-y_i,\qquad
+\mathrm{biais}=\frac{1}{n}\sum_i e_i,\qquad
+\mathrm{MAE}=\frac{1}{n}\sum_i |e_i|.
+\]
+\begin{center}\small
+\captionof{table}{Erreurs hors apprentissage par type de route pour le gazole}
+\begin{tabular}{@{}llrrrr@{}}\toprule
+Flux & Réseau & Stations & Biais & MAE & $|e_i|>10$\\\midrule
+Instantané & Autoroute & 80 & $+0,97$ & 7,02 & 21,25~\%\\
+ & Route & 1\,584 & $-0,06$ & 4,91 & 12,94~\%\\
+Quotidien & Autoroute & 80 & $+2,67$ & 7,64 & 26,25~\%\\
+ & Route & 1\,540 & $+0,30$ & 4,72 & 10,32~\%\\\bottomrule
+\end{tabular}\par
+\footnotesize Biais, MAE et seuil exprimés en centimes par litre. Les calculs utilisent les valeurs non arrondies.
+\end{center}
+\subsection*{Pourquoi la moyenne nationale peut tromper}
+Dans l'instantané, les stations autoroutières représentent 80 des 1\,664 stations de test. L'erreur globale de 5,01 centimes par litre reflète donc surtout la performance sur route. Sur autoroute, l'erreur moyenne dépasse celle du réseau routier d'environ 2,12 centimes par litre, soit 1,06 euro de différence d'erreur absolue moyenne pour un plein de 50 litres.
+
+Le quotidien confirme la difficulté. Dans 21 des 80 stations autoroutières, le modèle se trompe de plus de dix centimes par litre. La taille réduite de ce groupe et le chevauchement des deux flux limitent la généralisation du résultat.
+
+\subsection*{La classe intermédiaire est plus difficile à reconnaître}
+Dans l'instantané, le modèle retrouve 401 des 554 stations économiques et 376 des 530 stations chères. Pour le niveau intermédiaire, il ne retrouve que 285 des 580 stations, soit 49,1~\%. Un prix proche d'un seuil peut changer de catégorie pour quelques centimes.
+
+\noteverte{\textbf{Conséquence pratique.} Pour communiquer un écart tarifaire, nous privilégions la régression. La classification fournit un repère simple, mais elle perd l'information sur la distance entre deux prix.}

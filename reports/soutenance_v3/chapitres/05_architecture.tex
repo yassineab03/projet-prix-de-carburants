@@ -1,0 +1,93 @@
+\chapter{Architecture du code et des notebooks}
+
+\sous{Organisation du dépôt}
+Le projet sépare les fichiers reçus, les transformations reproductibles et les résultats. Les chemins sont calculés depuis la racine du projet. Cet extrait présente les éléments actifs et les dossiers nécessaires pour suivre un calcul de bout en bout.
+
+\begingroup\small\color{marine}
+\begin{verbatim}
+Projet - Prix de carburants/
+|-- data/
+|   |-- raw/                    JSON, CSV OSM et manifestes
+|   |   +-- historique/         30 fichiers ZIP quotidiens
+|   +-- processed/
+|       |-- preprocessing/      Prix eligibles, decoupage, matrices
+|       |-- enriched/           Stations avec enseigne
+|       +-- historique/         prix_journaliers.csv.gz
+|-- src/
+|   |-- import_datagouv.py
+|   |-- clean.py
+|   |-- features.py
+|   |-- build_history.py
+|   |-- build_preprocessing_notebook.py
+|   +-- execute_preprocessing_notebook.py
+|-- notebooks/                  Cinq analyses executees
+|-- reports/                    Tableaux, figures et modeles
+|-- requirements-lock.txt
++-- README.md
+\end{verbatim}
+\endgroup
+\sous{Responsabilités du code Python}
+\ligne{Extraction et préparation}
+Dans \fichier{import_datagouv.py}, \fichier{events()} normalise les événements et \fichier{convert()} construit les CSV par flux. Dans \fichier{clean.py}, \fichier{source_time()} interprète les horodatages, \fichier{availability()} contrôle la disponibilité et \fichier{clean_dataset()} produit les tables annotées et les bilans. La classe \fichier{TabularImputer} dans \fichier{features.py} gère les valeurs manquantes du notebook 01.
+
+\ligne{Historique et exécution}
+Dans \fichier{build_history.py}, \fichier{active()} vérifie les intervalles et \fichier{build()} parcourt les archives. Le script de génération du notebook 01 réécrit ce fichier et doit rester distinct du lanceur qui exécute les cellules. Les traitements des modèles et du clustering se trouvent dans les notebooks 03 et 04. Les fichiers \fichier{explain.py} et \fichier{cluster.py} sont des emplacements réservés.
+
+\clearpage
+\sous{Les cinq notebooks et leurs dépendances}
+Chaque notebook conserve ses résultats exécutés. Pour reproduire les calculs, on peut suivre l'ordre numérique. Le troisième et le quatrième utilisent des entrées communes. Le cinquième peut être exécuté indépendamment des modèles une fois les archives et le CSV quotidien disponibles.
+
+\ligne{01 \quad \fichier{01_nettoyage_pretraitement.ipynb}}
+Le notebook charge les deux CSV normalisés. Il conserve toutes les lignes avec leurs indicateurs de qualité et isole les exclusions. Il exporte les prix retenus dans \fichier{eligible_prices.csv}, les affectations par station dans \fichier{regression_split_rows.csv} et les données standardisées pour la segmentation dans \fichier{clustering_matrix.npz}.
+
+\ligne{02 \quad \fichier{02_analyse_exploratoire.ipynb}}
+La jointure avec le référentiel Chiffrex est contrôlée sur les identifiants puis sur la distance géographique. Les tables enrichies sont enregistrées dans \fichier{data/processed/enriched/}, sous un répertoire par flux. Ce notebook produit les distributions, les tests statistiques et la carte interactive du gazole.
+
+\ligne{03 \quad \fichier{03_modelisation_supervisee.ipynb}}
+La fonction \fichier{sample()} extrait un carburant et reprend les stations de test du 01. La fonction \fichier{pipeline()} assemble l'encodage, la standardisation et l'estimateur. La fonction \fichier{tune()} compare les configurations sur les seuls plis d'apprentissage. Les prédictions et modèles du gazole sont enregistrés sous \fichier{reports/modelisation/}.
+
+\ligne{04 \quad \fichier{04_clustering.ipynb}}
+Les identifiants de la matrice du 01 sont alignés avec les stations enrichies du 02. La fonction \fichier{quality()} mesure la couverture et la qualité des partitions. Les résultats comprennent les groupes attribués à chaque station, leurs profils et une projection en deux dimensions.
+
+\ligne{05 \quad \fichier{05_analyse_temporelle.ipynb}}
+Le notebook lit l'historique compressé, contrôle les empreintes des archives et rapproche le dernier jour du CSV quotidien. La fonction \fichier{daily()} agrège chaque couple carburant-date. Le tableau \fichier{series_journalieres.csv} permet de retrouver les courbes du rapport.
+
+\sous{Exemple de traçabilité}
+Les 8\,479 stations éligibles de l'instantané alimentent la segmentation. Parmi elles, 8\,285 ont un prix de gazole éligible, dont 1\,664 sont réservées au test de régression. Le panel de 3\,948 stations répond à une autre condition, celle de disposer d'un prix de gazole admissible pendant trente jours consécutifs.
+
+\clearpage
+\section{Lecture du code et contrôles de cohérence}
+Les extraits suivants proviennent des cellules exécutées. Le premier montre comment une décision prise au nettoyage se retrouve dans l'entraînement. Le deuxième explique pourquoi il faut lire la silhouette avec la couverture.
+
+\ligne{Séparer les stations dans le notebook 03}
+\begingroup\small\color{marine}\begin{verbatim}
+def sample(m,fuel='Gazole'):
+    d=frames[m].query('fuel_type == @fuel').set_index('station_id')
+    assert d.index.is_unique and not d[num].isna().any().any()
+    X=d[cols].copy()
+    X[cat]=X[cat].fillna('Inconnue')
+    y=d.price_eur_l*100
+    tr=d.split.eq('train')
+    assert not set(X[tr].index) & set(X[~tr].index)
+    return X[tr],y[tr],X[~tr],y[~tr]
+\end{verbatim}\endgroup
+
+La fonction reçoit le flux \fichier{m} et le carburant étudié. Elle place les identifiants en index pour vérifier qu'une station ne contribue qu'une fois. La variable \fichier{X} rassemble les prédicteurs, tandis que \fichier{y} contient le prix en centimes par litre. Le masque booléen \fichier{tr} reprend le partage fixé par le notebook 01.
+
+L'avant-dernière ligne compare les deux ensembles d'identifiants. Si leur intersection contient une station, l'exécution s'arrête avant l'ajustement. La validation croisée applique le même principe avec trois plis, uniquement sur la partie apprentissage.
+
+\ligne{Isoler le bruit dans le notebook 04}
+\begingroup\small\color{marine}\begin{verbatim}
+def quality(X,labels):
+    keep=labels>=0
+    a,b=X[keep],labels[keep]
+\end{verbatim}\endgroup
+
+DBSCAN attribue l'étiquette $-1$ aux observations considérées comme du bruit. Le masque \fichier{keep} les écarte du calcul de silhouette. La proportion de valeurs vraies dans ce masque donne la couverture. Comparer les silhouettes seules avantagerait une méthode qui écarte les stations difficiles à classer.
+
+\ligne{Vérifier le panel dans le notebook 05}
+\begingroup\small\color{marine}\begin{verbatim}
+assert series.groupby(level=0).panel_size.nunique().eq(1).all()
+\end{verbatim}\endgroup
+
+Cette assertion contrôle que le nombre de stations du panel reste constant pour chaque carburant. En amont, l'identifiant et le carburant forment la clé de suivi. La sélection impose trente dates distinctes par couple et l'unicité de chaque observation quotidienne. Ces contrôles empêchent qu'un changement de composition soit interprété comme une variation de prix.

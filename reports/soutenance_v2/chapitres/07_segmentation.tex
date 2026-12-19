@@ -1,0 +1,45 @@
+\chapter{Segmentation des stations}
+\sous{Construire des profils comparables}
+Pour chaque station $s$, carburant $c$ et journée $t$, nous calculons l'écart entre le prix déclaré et la médiane du même carburant dans le flux étudié.
+\[
+d_{s,c,t}=p_{s,c,t}-\operatorname{médiane}_{j}(p_{j,c,t}).
+\]
+La matrice contient six écarts, six indicateurs de prix absent et le nombre de services. Les valeurs manquantes sont imputées par la médiane avant standardisation. L'absence d'un prix peut provenir d'une rupture ou du seuil d'ancienneté. Elle ne prouve pas que la station ne vend jamais ce carburant.
+
+Nous ajustons K-Means sur l'ensemble du réseau pour $k$ allant de 2 à 10. Nous recherchons la meilleure silhouette sur 1\,500 stations fixes par flux, sous la condition que chaque groupe rassemble au moins 3~\% du réseau. L'inertie et l'accord entre deux initialisations complètent cette lecture.
+\graph{1}{choix_k.png}{Critères de choix du nombre de groupes}{Évolution des indicateurs selon le nombre de groupes. La stabilité mesure l'accord entre deux initialisations par l'indice de Rand ajusté.}
+
+\sous{Comparaison des algorithmes}
+Nous réajustons les méthodes sur le même échantillon de 1\,500 stations par flux. Pour DBSCAN, nous indiquons le réglage testé donnant la meilleure silhouette hors bruit. La couverture mesure la part des stations qui reçoivent un groupe.
+\begin{center}\small
+\captionof{table}{Comparaison des segmentations sur échantillon}\begin{tabular}{@{}lrrrr@{}}\toprule
+&\multicolumn{2}{c}{Instantané}&\multicolumn{2}{c}{Quotidien}\\
+Méthode & Silhouette & Couverture & Silhouette & Couverture\\\midrule
+K-Means & 0,271 & 100~\% & 0,385 & 100~\%\\
+CAH de Ward & 0,154 & 100~\% & 0,511 & 100~\%\\
+Mélange gaussien & 0,186 & 100~\% & 0,404 & 100~\%\\
+DBSCAN & 0,364 & 95,6~\% & 0,350 & 95,4~\%\\\bottomrule
+\end{tabular}
+\end{center}
+DBSCAN distingue cinq groupes dans l'instantané pour ce réglage, avec 4,4~\% de bruit. La classification ascendante hiérarchique (CAH) obtient le meilleur score sur le quotidien. Nous utilisons K-Means comme référence commune pour décrire toutes les stations. Le choix privilégie la couverture et la comparabilité des profils.
+\clearpage\section{Profils des groupes et robustesse}
+\subsection*{Deux profils sur le réseau complet}
+Le critère retenu sélectionne deux groupes par flux. Nous les ordonnons par écart moyen croissant. Chaque station reçoit un écart moyen sur ses seuls carburants éligibles. Le tableau présente ensuite la médiane de ces écarts dans chaque groupe.
+\begin{center}\small
+\captionof{table}{Caractéristiques des groupes sur le réseau complet}\begin{tabular}{@{}llrrrr@{}}\toprule
+Flux & Groupe & Stations & Écart (c\texteuro{}/L) & Services$^{*}$ & Autoroutes\\\midrule
+Instantané & 1 & 7\,015 & $-0,94$ & 6 & 0,54~\%\\
+ & 2 & 1\,464 & $+9,70$ & 7 & 24,32~\%\\
+Quotidien & 1 & 7\,237 & $-0,75$ & 6 & 0,58~\%\\
+ & 2 & 1\,110 & $+10,79$ & 7 & 31,62~\%\\\bottomrule
+\end{tabular}\par
+\footnotesize $^{*}$Nombre médian de services par station.
+\end{center}
+Les stations du premier profil affichent des prix proches des médianes. Dans l'instantané, le deuxième profil rassemble environ 17~\% des stations et présente des prix relativement élevés. Même dans ce groupe, trois stations sur quatre environ se trouvent hors autoroute.
+\graph{1}{instantane_v2_profils.png}{Projection des stations et couverture des carburants}{À gauche, projection par analyse en composantes principales (ACP). À droite, part des stations ayant un prix retenu pour chaque carburant.}
+\subsection*{Jusqu'où interpréter cette séparation ?}
+Quand K-Means est ajusté sur le réseau complet puis évalué sur l'échantillon, la silhouette atteint 0,240 pour l'instantané et 0,291 pour le quotidien. Les profils se chevauchent. La différence avec le tableau précédent vient du périmètre d'ajustement.
+
+Sur les 8\,335 stations communes, l'indice de Rand ajusté entre les deux partitions atteint 0,791. Un indice de 1 correspond à des partitions identiques. Les deux relevés sont proches dans le temps, ce qui limite la portée de cet accord.
+
+En retirant les montants et en regroupant les stations selon la route, les services et les carburants renseignés, l'accord avec la segmentation initiale tombe à 0,033 et 0,035. La définition de la ressemblance change donc fortement le résultat.

@@ -1,0 +1,20 @@
+\chapter{État de l'art et choix des méthodes}
+
+\sous{Modèles explicatifs et prédictifs}
+La régression linéaire fournit un premier modèle lisible. Elle exprime le prix attendu comme une somme de contributions. Cette hypothèse facilite la comparaison de stations présentant les mêmes caractéristiques observées. Elle a toutefois une limite pratique. Une boutique peut être associée à des écarts de prix différents sur autoroute et en ville. Un modèle purement additif ne saisit pas spontanément cette interaction.
+
+La régression Ridge ajoute une pénalité sur la taille des coefficients. Elle est pertinente ici car le nombre total de services et la présence de chaque service sont liés par construction. Nous utilisons son contraste routier pour quantifier une association à caractéristiques fixées.
+
+\sous{Deux façons de combiner des arbres}
+La forêt aléatoire de Breiman~\cite{breiman} agrège les prédictions d'arbres entraînés avec une part d'aléa dans les observations et les variables examinées. Une station peut ainsi être comparée à des sous-groupes différents selon l'arbre. La moyenne réduit la sensibilité aux particularités d'un arbre isolé.
+
+Le gradient boosting de Friedman~\cite{friedman} procède par ajustements successifs. Chaque nouvel arbre corrige une partie des erreurs de l'ensemble précédent. Le nombre de feuilles limite la complexité de ces corrections. Le choix entre les deux méthodes repose ici sur leurs performances pour des stations inconnues.
+
+\sous{Segmentation et mesure de la ressemblance}
+K-Means minimise la somme des distances quadratiques aux centres des groupes. Une variable exprimée dans une unité de grande amplitude pourrait dominer ces distances. Nous standardisons donc prix relatifs et caractéristiques de station avant le regroupement.
+
+La silhouette de Rousseeuw~\cite{sil} compare, pour une station, la distance moyenne $a$ aux membres de son groupe et la plus petite distance moyenne $b$ à un autre groupe.
+\[
+ s=\frac{b-a}{\max(a,b)}.
+\]
+Une valeur proche de 1 correspond à une station bien entourée par son groupe. Une valeur proche de zéro indique une frontière incertaine. Nous examinons aussi les effectifs et la couverture pour éviter de retenir une solution qui isolerait seulement quelques stations atypiques.

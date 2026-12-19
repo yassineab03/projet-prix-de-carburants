@@ -1,0 +1,13 @@
+\chapter{Introduction générale}
+Dans le flux instantané, le prix médian du gazole est de 2,150~\texteuro{}/L sur autoroute et de 1,958~\texteuro{}/L sur route. Pour 50 litres, cette différence représente 9,60~\texteuro{}. Elle soulève une question d'interprétation. Les deux catégories de stations peuvent aussi différer par leur localisation, leur enseigne et les services qu'elles proposent.
+
+\sous{Problématique}
+\textbf{Quels facteurs sont associés aux écarts de prix entre stations françaises, quelles stations se ressemblent et comment les prix évoluent-ils au cours du temps ?}
+
+Nous décomposons cette problématique en trois questions mesurables. Premièrement, dans quelle mesure les caractéristiques disponibles permettent-elles de prédire le prix dans une station absente de l'apprentissage ? Deuxièmement, observe-t-on des profils distincts à partir des prix relatifs et des services ? Troisièmement, la tendance nationale se maintient-elle lorsque nous suivons exactement les mêmes stations ?
+
+\sous{Objectifs et organisation de l'étude}
+\graph{.97}{parcours.png}{Parcours des données et dépendances entre notebooks}{Les données nettoyées alimentent deux analyses complémentaires. Les archives quotidiennes servent au suivi temporel.}
+Le notebook 01 prépare les données et fixe la répartition des stations. Le 02 complète les enseignes. Les notebooks 03 et 04 abordent respectivement la prédiction et la segmentation. Le 05 contrôle les trente archives et compare les évolutions à périmètre constant.
+
+Le prix étudié est le prix déclaré au litre. Chaque station pèse autant dans les moyennes. En l'absence de volumes vendus, ces moyennes ne permettent pas de mesurer la dépense moyenne effective des automobilistes.

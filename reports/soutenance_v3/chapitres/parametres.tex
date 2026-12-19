@@ -1,0 +1,34 @@
+
+\chapter{Dictionnaire et réglages expérimentaux}
+\section{De la colonne brute à la variable analysée}
+\begin{center}\small
+\captionof{table}{Correspondance entre les champs du projet et leurs usages}
+\begin{tabular}{@{}p{.31\linewidth}p{.2\linewidth}p{.405\linewidth}@{}}\toprule
+Champ & Type ou unité & Utilisation\\\midrule
+\fichier{station_id} & Texte & Jointure et découpage des stations.\\
+\fichier{fuel_type} & Catégorie & Sélection du produit étudié.\\
+\fichier{price_eur_l} & Euros par litre & Cible multipliée par 100 pour le modèle.\\
+\fichier{price_updated_at} & Horodatage & Ancienneté de la déclaration.\\
+\fichier{collected_at} & Horodatage & Téléchargement des flux initiaux.\\
+\fichier{road_type_raw} & A ou R & Autoroute ou route.\\
+\fichier{region} & Catégorie & Localisation administrative.\\
+\fichier{enseigne} & Texte & Nom retenu après contrôle à 200 m.\\
+\fichier{services_count} & Entier & Nombre de services distincts.\\
+\fichier{relative_mean_E10} & Euros par litre & Écart au prix médian de l'E10.\\
+\fichier{date} & Jour civil & Référence de l'archive quotidienne.\\\bottomrule
+\end{tabular}
+\end{center}
+\section{Réglages à conserver pour reproduire les essais}
+\begin{center}\small
+\captionof{table}{Principaux paramètres et règles de sélection}
+\begin{tabular}{@{}p{.29\linewidth}p{.65\linewidth}@{}}\toprule
+Étape & Valeurs ou règle\\\midrule
+Séparation & Graine 42, environ 20~\% de stations en test, trois plis sur l'apprentissage.\\
+Régression retenue & Instantané, forêt de 70 arbres et cinq observations au minimum par feuille. Quotidien, boosting de 80 itérations et 15 feuilles au maximum.\\
+Classification & Terciles recalculés par pli. Régression logistique avec $C$ égal à 0,1 ou 1. Voisinage de 15 ou 45 stations pour KNN.\\
+K-Means & 2 à 10 groupes, dix initialisations, seuil de 3~\% par groupe.\\
+DBSCAN & Dix voisins en comptant la station elle-même. Rayons fixés aux quantiles 60, 75 et 90~\% de la distance au dixième voisin.\\
+Importance & Quinze permutations par famille de facteurs sur le test.\\\bottomrule
+\end{tabular}
+\end{center}
+Le script \fichier{diagnostic.py} fourni avec le rapport recalcule les erreurs par réseau routier à partir des prédictions enregistrées dans le dépôt.

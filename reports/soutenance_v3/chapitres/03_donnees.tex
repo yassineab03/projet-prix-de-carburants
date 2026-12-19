@@ -1,0 +1,28 @@
+\chapter{Présentation des jeux de données}
+\sous{Deux photographies et un historique}
+Les fichiers JSON des deux flux ont été téléchargés le 12 décembre 2026. Les archives quotidiennes ont été récupérées rétrospectivement. Nous conservons les fichiers bruts et leurs empreintes SHA-256 pour identifier les versions étudiées.
+\begin{center}\small
+\captionof{table}{Origine et granularité des jeux de données}\begin{tabular}{@{}p{.25\linewidth}p{.29\linewidth}p{.37\linewidth}@{}}\toprule
+Source & Unité d'origine & Usage dans le projet\\\midrule
+Instantané v2 \cite{instant} & 9\,839 stations & Prix et caractéristiques des stations à la collecte.\\
+Quotidien \cite{jour} & 75\,978 lignes brutes & Comparaison avec l'instantané et contrôle du 11 décembre.\\
+Chiffrex et OSM \cite{osm} & 10\,123 identifiants & Noms normalisés et contrôle géographique des enseignes.\\
+Archives \cite{archives} & 30 fichiers XML compressés & Évolution du 12 novembre au 11 décembre inclus.\\\bottomrule
+\end{tabular}
+\end{center}
+Le quotidien répète parfois un même prix pour plusieurs ruptures. Nous regroupons les événements par station avant de dédoublonner les prix selon l'identifiant, le carburant, la date de mise à jour et le montant. Sur 74\,653 lignes avec montant, 33\,370 prix distincts subsistent.
+
+Les flux partagent 25\,529 couples station-carburant après nettoyage. Nous les traitons séparément afin d'éviter un double comptage. Les 33\,370 prix du dernier jour des archives correspondent à ceux du CSV quotidien avant filtrage. Ce jour n'est compté qu'une fois dans l'historique.
+
+\sous{Variables et unités d'analyse}
+\begin{center}\small
+\captionof{table}{Dictionnaire des variables principales}\begin{tabular}{@{}p{.30\linewidth}p{.63\linewidth}@{}}\toprule
+Variable & Interprétation et utilisation\\\midrule
+Identifiant de station & Clé de jointure et de séparation entre apprentissage et test.\\
+Carburant et prix & Gazole, E10, E85, GPLc, SP95, SP98. Prix en euros par litre, converti en centimes pour la modélisation.\\
+Région et route & Région administrative et code A pour autoroute ou R pour route. Le département sert aux descriptions locales.\\
+Services & Nombre total et présence d'une boutique, d'un lavage, d'une restauration, d'un distributeur de billets ou d'un automate 24~h/24.\\
+Dates & Le relevé situe l'observation. La mise à jour mesure l'ancienneté du tarif.\\\bottomrule
+\end{tabular}
+\end{center}
+Une station peut contribuer plusieurs lignes de prix. Pour le clustering, nous agrégeons ces lignes afin que chaque station soit représentée une seule fois.

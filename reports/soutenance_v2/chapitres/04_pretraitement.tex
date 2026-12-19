@@ -1,0 +1,49 @@
+\chapter{Prétraitement et exploration}
+\sous{Règles de qualité}
+Nous conservons les identifiants et codes postaux comme chaînes de caractères. Les contrôles portent sur les coordonnées, les carburants, les montants positifs, les dates et les doublons. Un prix supérieur à 5~\texteuro{}/L est isolé pour examen. Aucun prix manquant n'est remplacé dans la table des observations.
+
+Pour les deux flux, l'ancienneté se mesure entre la dernière mise à jour et le téléchargement. Les heures sans fuseau sont interprétées en heure de Paris. Nous écartons les mises à jour futures, les ruptures actives ou ambiguës et les fermetures signalées. L'instantané ne fournit pas les fermetures. Nous y conservons les prix admissibles en signalant cette incertitude.
+
+\begin{center}
+\captionof{table}{Bilan des exclusions par flux}\begin{tabular}{@{}lrr@{}}\toprule
+Étape & Instantané v2 & Quotidien\\\midrule
+Prix distincts à l'entrée & 33\,494 & 33\,370\\
+Prix de plus de sept jours & 7\,206 & 7\,730\\
+Prix retenus & 26\,288 & 25\,640\\
+Stations représentées & 8\,479 & 8\,347\\\bottomrule
+\end{tabular}
+\end{center}
+\sous{Sensibilité au seuil d'ancienneté}
+Le choix de sept jours cherche un équilibre entre fraîcheur et couverture. Il s'agit d'une convention de l'étude. Les autres règles restent fixes dans la comparaison suivante.
+\begin{center}
+\captionof{table}{Sensibilité au seuil d'ancienneté}\begin{tabular}{@{}lrr@{}}\toprule
+Ancienneté maximale & Prix instantanés & Prix quotidiens\\\midrule
+3 jours & 21\,453 & 20\,106\\
+7 jours & 26\,288 & 25\,640\\
+14 jours & 30\,092 & 29\,753\\\bottomrule
+\end{tabular}
+\end{center}
+Passer de sept à trois jours retire 4\,835 prix dans l'instantané. Les stations qui actualisent moins souvent leurs prix risquent donc d'être sous-représentées.
+
+\sous{Attribution des enseignes}
+Le référentiel Chiffrex du 6 décembre fournit un nom normalisé pour chaque identifiant apparié. Nous demandons une distance de Haversine inférieure ou égale à 200~m entre les coordonnées. Dans l'instantané, 6\,355 noms passent à 100~m, 7\,116 à 200~m et 7\,786 à 500~m. Le seuil intermédiaire donne 83,92~\% de couverture, contre 83,86~\% pour le quotidien. Les correspondances incertaines restent inconnues. Un nom normalisé peut différer de l'enseigne commerciale actuelle.
+\clearpage\section{Analyse exploratoire du gazole}
+\subsection*{Comparer un même produit}
+Les six carburants ont des niveaux de prix différents. Une comparaison directe de la moyenne de tous les produits confondrait la politique tarifaire d'une station avec son assortiment. Nous utilisons le gazole pour les comparaisons principales. Dans l'instantané, 8\,285 stations disposent d'un prix éligible pour ce carburant.
+
+\begin{center}
+\captionof{table}{Prix médian du gazole selon le réseau routier}\begin{tabular}{@{}llrrr@{}}\toprule
+Flux & Route & Stations & Médiane en \texteuro{}/L & Écart en c\texteuro{}/L\\\midrule
+Instantané & Autoroute & 393 & 2,150 & +19,2\\
+ & Route & 7\,892 & 1,958 & \\
+Quotidien & Autoroute & 392 & 2,165 & +20,3\\
+ & Route & 7\,717 & 1,962 & \\\bottomrule
+\end{tabular}
+\end{center}
+Dans chaque flux, nous soustrayons la médiane sur route à celle sur autoroute. L'écart est important, mais les stations autoroutières représentent seulement 4,7~\% des observations de gazole dans l'instantané. La composition des deux populations mérite donc une attention particulière.
+
+\graph{1}{gazole_groupes.png}{Prix du gazole par région et enseigne}{Gazole dans l'instantané. Chaque point représente une médiane et chaque segment les deux quartiles qui encadrent la moitié centrale des prix.}
+\subsection*{Interprétation statistique}
+Le test de Mann--Whitney compare les distributions de gazole sur route et autoroute. Dans l'instantané, la probabilité empirique qu'un prix autoroutier dépasse un prix routier, en comptant les égalités pour moitié, vaut 89,7~\%. Les tests de Kruskal--Wallis détectent aussi des différences entre régions et entre enseignes comptant au moins 30 stations.
+
+La corrélation de rang de Spearman entre le nombre de services et le prix du gazole est faible ($\rho=-0{,}095$). Une station offrant davantage de services n'est donc pas systématiquement plus chère. La proximité géographique peut rendre les observations dépendantes. Nous privilégions les tailles d'écart dans l'interprétation.

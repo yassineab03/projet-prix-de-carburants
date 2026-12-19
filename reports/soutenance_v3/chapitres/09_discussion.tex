@@ -1,0 +1,22 @@
+
+\chapter{Discussion générale}
+\section{Trois lectures de la différence entre route et autoroute}
+Les résultats portent sur des unités et des populations différentes. Le rapprochement suivant permet de préciser la portée de chaque constat.
+\begin{center}\small
+\captionof{table}{Trois mesures complémentaires relatives au réseau autoroutier}
+\begin{tabular}{@{}p{.23\linewidth}p{.28\linewidth}p{.4\linewidth}@{}}\toprule
+Analyse & Observation & Interprétation\\\midrule
+Exploration du gazole & Écart médian brut de 19,2 c\texteuro{}/L dans l'instantané. & Les deux populations observées ont des prix centraux distincts.\\
+Régression Ridge & Contraste moyen ajusté de 13,21 c\texteuro{}/L. & En changeant uniquement le code de route dans le modèle, le prix estimé augmente.\\
+Segmentation & 24,32~\% de stations autoroutières dans le groupe 2. & Une station peut appartenir au profil cher même si elle se trouve hors autoroute.\\\bottomrule
+\end{tabular}
+\end{center}
+L'écart brut compare deux médianes. Le contraste ajusté est une moyenne de différences prédites. Soustraire 13,21 à 19,2 pour attribuer le reste aux enseignes ou aux services serait donc incorrect. Une décomposition demanderait une population commune et le même indicateur statistique.
+
+\section{Quel rôle attribuer à l'enseigne ?}
+Les deux modèles perdent le plus en précision lorsque nous mélangeons les enseignes. Une marque peut toutefois résumer plusieurs réalités, comme le type de distribution ou la localisation commerciale. De plus, près d'une station sur six n'a pas de nom validé. Si les stations mal identifiées se concentrent dans certaines zones, l'erreur de rapprochement peut modifier le classement des facteurs.
+
+\section{Quels résultats restent à confirmer ?}
+Le recul du gazole se retrouve avec deux définitions de la population suivie. La segmentation, en revanche, change fortement lorsque les prix sont retirés. Ces constats orientent deux essais complémentaires. Le premier consisterait à recalculer les groupes sur d'autres mois. Le second mesurerait l'erreur sur un ensemble de départements entièrement absent de l'apprentissage.
+
+\noteverte{\textbf{Portée de la conclusion.} Les observations permettent de décrire les stations présentes dans les fichiers et d'estimer leurs prix. Les données ne permettent pas d'isoler le mécanisme économique responsable des écarts.}

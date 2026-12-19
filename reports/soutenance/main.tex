@@ -1,0 +1,367 @@
+% Rapport autonome : placer main.tex et figures/ dans le même répertoire.
+% Compiler deux fois avec pdfLaTeX, ou exécuter tectonic main.tex.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern,textcomp,amsmath,graphicx,xcolor,booktabs,geometry,fancyhdr}
+\geometry{left=24mm,right=24mm,top=24mm,bottom=24mm,headheight=15pt}
+\definecolor{marine}{HTML}{153951}
+\definecolor{vert}{HTML}{006D69}
+\usepackage[colorlinks=true,linkcolor=marine,urlcolor=vert,citecolor=vert]{hyperref}
+\hypersetup{pdftitle={Prix des carburants en France},pdfauthor={Ikram Mellakh et Yassine Abde Razzik}}
+\graphicspath{{figures/}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{marine}Prix des carburants en France}
+\fancyhead[R]{\small\sffamily\color{vert}Data Mining / Équipe 11}
+\fancyfoot[L]{\footnotesize\sffamily Ikram Mellakh et Yassine Abde Razzik}
+\fancyfoot[R]{\sffamily\color{vert}\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.22}
+\setcounter{tocdepth}{1}
+\raggedbottom
+\setlength{\emergencystretch}{2em}
+\newcommand{\chap}[1]{\clearpage\section{\textcolor{marine}{#1}}}
+\newcommand{\sous}[1]{\subsection*{\color{vert}\sffamily #1}}
+\newcommand{\graph}[3]{\begin{center}\includegraphics[width=#1\linewidth,height=.37\textheight,keepaspectratio]{#2}\par\small\textit{#3}\end{center}}
+\newcommand{\fichier}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\entete}[1]{{\sffamily\bfseries\color{vert}#1}}
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\sffamily\color{marine}
+{\large\bfseries École Marocaine des Sciences de l'Ingénieur}\par
+5\textsuperscript{e} année d'ingénierie informatique \hfill Année universitaire 2026--2027
+\vspace{25mm}
+
+\entete{RAPPORT DE SOUTENANCE \quad / \quad DATA MINING}
+\par\medskip
+{\fontsize{32}{37}\selectfont\bfseries Prix des carburants\\en France\par}
+\vspace{5mm}
+{\Large Écarts de prix entre stations, profils de vente\\et évolution sur trente jours\par}
+\vspace{10mm}
+\includegraphics[width=\linewidth]{gazole.png}
+
+{\small Prix moyen du gazole du 12 novembre au 11 décembre 2026. La courbe verte suit les mêmes stations pendant toute la période.}
+
+\vfill
+\textcolor{vert}{\rule{\linewidth}{1.2pt}}\par
+\entete{ÉQUIPE 11}\par
+{\Large Ikram \textbf{Mellakh} \quad et \quad Yassine \textbf{Abde Razzik}\par}
+\medskip
+Décembre 2026
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\section*{Résumé}
+Dans quelle mesure peut-on estimer le prix du gazole à partir des caractéristiques d'une station ? Nous avons croisé deux flux publics de prix avec un référentiel d'enseignes, puis étudié séparément trente archives quotidiennes. Le choix du gazole comme fil conducteur permet de comparer des stations qui vendent le même produit.
+
+Sur les stations réservées au test, l'erreur absolue moyenne atteint \textbf{5,01 centimes par litre} pour l'instantané, contre 7,58 avec la médiane d'apprentissage. Parmi les quatre familles de variables étudiées, l'enseigne apporte le plus d'information aux modèles retenus. Une segmentation distingue deux profils qui se recouvrent partiellement.
+
+Enfin, dans les 3\,948 stations disposant d'un prix de gazole éligible chaque jour, le prix moyen recule de \textbf{16,10 centimes par litre} entre le 12 novembre et le 11 décembre 2026. Ce résultat décrit la période observée. La prévision des prix futurs reste une question ouverte.
+
+\textbf{Mots-clés}\quad Prix à la pompe, régression, classification, segmentation, panel de stations.
+\tableofcontents
+
+\chap{Introduction générale}
+Dans le flux instantané, le prix médian du gazole est de 2,150~\texteuro{}/L sur autoroute et de 1,958~\texteuro{}/L sur route. Pour 50 litres, cette différence représente 9,60~\texteuro{}. Elle soulève une question d'interprétation. Les deux catégories de stations peuvent aussi différer par leur localisation, leur enseigne et les services qu'elles proposent.
+
+\sous{Problématique}
+\textbf{Quels facteurs sont associés aux écarts de prix entre stations françaises, quelles stations se ressemblent et comment les prix évoluent-ils au cours du temps ?}
+
+Nous décomposons cette problématique en trois questions mesurables. Premièrement, dans quelle mesure les caractéristiques disponibles permettent-elles de prédire le prix dans une station absente de l'apprentissage ? Deuxièmement, observe-t-on des profils distincts à partir des prix relatifs et des services ? Troisièmement, la tendance nationale se maintient-elle lorsque nous suivons exactement les mêmes stations ?
+
+\sous{Organisation de l'étude}
+\graph{.97}{parcours.png}{Figure 1. Les données nettoyées alimentent deux analyses complémentaires. Les archives quotidiennes servent au suivi temporel.}
+Le notebook 01 prépare les données et fixe la répartition des stations. Le 02 complète les enseignes. Les notebooks 03 et 04 abordent respectivement la prédiction et la segmentation. Le 05 contrôle les trente archives et compare les évolutions à périmètre constant.
+
+Le prix étudié est le prix déclaré au litre. Chaque station pèse autant dans les moyennes. En l'absence de volumes vendus, ces moyennes ne permettent pas de mesurer la dépense moyenne effective des automobilistes.
+
+\chap{Sources et compréhension des données}
+\sous{Deux photographies et un historique}
+Les fichiers JSON des deux flux ont été téléchargés le 12 décembre 2026. Les archives quotidiennes ont été récupérées rétrospectivement. Nous conservons les fichiers bruts et leurs empreintes SHA-256 pour identifier les versions étudiées.
+\begin{center}\small
+\begin{tabular}{@{}p{.25\linewidth}p{.29\linewidth}p{.37\linewidth}@{}}\toprule
+Source & Unité d'origine & Usage dans le projet\\\midrule
+Instantané v2 \cite{instant} & 9\,839 stations & Prix et caractéristiques des stations à la collecte.\\
+Quotidien \cite{jour} & 75\,978 lignes brutes & Comparaison avec l'instantané et contrôle du 11 décembre.\\
+Chiffrex et OSM \cite{osm} & 10\,123 identifiants & Noms normalisés et contrôle géographique des enseignes.\\
+Archives \cite{archives} & 30 fichiers XML compressés & Évolution du 12 novembre au 11 décembre inclus.\\\bottomrule
+\end{tabular}
+\end{center}
+Le quotidien répète parfois un même prix pour plusieurs ruptures. Nous regroupons les événements par station avant de dédoublonner les prix selon l'identifiant, le carburant, la date de mise à jour et le montant. Sur 74\,653 lignes avec montant, 33\,370 prix distincts subsistent.
+
+Les flux partagent 25\,529 couples station-carburant après nettoyage. Nous les traitons séparément afin d'éviter un double comptage. Les 33\,370 prix du dernier jour des archives correspondent à ceux du CSV quotidien avant filtrage. Ce jour n'est compté qu'une fois dans l'historique.
+
+\sous{Variables et unités d'analyse}
+\begin{center}\small
+\begin{tabular}{@{}p{.30\linewidth}p{.63\linewidth}@{}}\toprule
+Variable & Interprétation et utilisation\\\midrule
+Identifiant de station & Clé de jointure et de séparation entre apprentissage et test.\\
+Carburant et prix & Gazole, E10, E85, GPLc, SP95, SP98. Prix en euros par litre, converti en centimes pour la modélisation.\\
+Région et route & Région administrative et code A pour autoroute ou R pour route. Le département sert aux descriptions locales.\\
+Services & Nombre total et présence d'une boutique, d'un lavage, d'une restauration, d'un distributeur de billets ou d'un automate 24~h/24.\\
+Dates & Le relevé situe l'observation. La mise à jour mesure l'ancienneté du tarif.\\\bottomrule
+\end{tabular}
+\end{center}
+Une station peut contribuer plusieurs lignes de prix. Pour le clustering, nous agrégeons ces lignes afin que chaque station soit représentée une seule fois.
+
+\chap{Nettoyage et enrichissement des stations}
+\sous{Règles de qualité}
+Nous conservons les identifiants et codes postaux comme chaînes de caractères. Les contrôles portent sur les coordonnées, les carburants, les montants positifs, les dates et les doublons. Un prix supérieur à 5~\texteuro{}/L est isolé pour examen. Aucun prix manquant n'est remplacé dans la table des observations.
+
+Pour les deux flux, l'ancienneté se mesure entre la dernière mise à jour et le téléchargement. Les heures sans fuseau sont interprétées en heure de Paris. Nous écartons les mises à jour futures, les ruptures actives ou ambiguës et les fermetures signalées. L'instantané ne fournit pas les fermetures. Nous y conservons les prix admissibles en signalant cette incertitude.
+
+\begin{center}
+\begin{tabular}{@{}lrr@{}}\toprule
+Étape & Instantané v2 & Quotidien\\\midrule
+Prix distincts à l'entrée & 33\,494 & 33\,370\\
+Prix de plus de sept jours & 7\,206 & 7\,730\\
+Prix retenus & 26\,288 & 25\,640\\
+Stations représentées & 8\,479 & 8\,347\\\bottomrule
+\end{tabular}
+\end{center}
+\sous{Sensibilité au seuil d'ancienneté}
+Le choix de sept jours cherche un équilibre entre fraîcheur et couverture. Il s'agit d'une convention de l'étude. Les autres règles restent fixes dans la comparaison suivante.
+\begin{center}
+\begin{tabular}{@{}lrr@{}}\toprule
+Ancienneté maximale & Prix instantanés & Prix quotidiens\\\midrule
+3 jours & 21\,453 & 20\,106\\
+7 jours & 26\,288 & 25\,640\\
+14 jours & 30\,092 & 29\,753\\\bottomrule
+\end{tabular}
+\end{center}
+Passer de sept à trois jours retire 4\,835 prix dans l'instantané. Les stations qui actualisent moins souvent leurs prix risquent donc d'être sous-représentées.
+
+\sous{Attribution des enseignes}
+Le référentiel Chiffrex du 6 décembre fournit un nom normalisé pour chaque identifiant apparié. Nous demandons une distance de Haversine inférieure ou égale à 200~m entre les coordonnées. Dans l'instantané, 6\,355 noms passent à 100~m, 7\,116 à 200~m et 7\,786 à 500~m. Le seuil intermédiaire donne 83,92~\% de couverture, contre 83,86~\% pour le quotidien. Les correspondances incertaines restent inconnues. Un nom normalisé peut différer de l'enseigne commerciale actuelle.
+
+\chap{Analyse exploratoire des écarts de prix}
+\sous{Comparer un même produit}
+Les six carburants ont des niveaux de prix différents. Une comparaison directe de la moyenne de tous les produits confondrait la politique tarifaire d'une station avec son assortiment. Nous utilisons le gazole pour les comparaisons principales. Dans l'instantané, 8\,285 stations disposent d'un prix éligible pour ce carburant.
+
+\begin{center}
+\begin{tabular}{@{}llrrr@{}}\toprule
+Flux & Route & Stations & Médiane en \texteuro{}/L & Écart en c\texteuro{}/L\\\midrule
+Instantané & Autoroute & 393 & 2,150 & +19,2\\
+ & Route & 7\,892 & 1,958 & \\
+Quotidien & Autoroute & 392 & 2,165 & +20,3\\
+ & Route & 7\,717 & 1,962 & \\\bottomrule
+\end{tabular}
+\end{center}
+Dans chaque flux, nous soustrayons la médiane sur route à celle sur autoroute. L'écart est important, mais les stations autoroutières représentent seulement 4,7~\% des observations de gazole dans l'instantané. La composition des deux populations mérite donc une attention particulière.
+
+\graph{1}{gazole_groupes.png}{Figure 2. Gazole dans l'instantané. Chaque point représente une médiane et chaque segment les deux quartiles qui encadrent la moitié centrale des prix.}
+\sous{Interprétation statistique}
+Le test de Mann--Whitney compare les distributions de gazole sur route et autoroute. Dans l'instantané, la probabilité empirique qu'un prix autoroutier dépasse un prix routier, en comptant les égalités pour moitié, vaut 89,7~\%. Les tests de Kruskal--Wallis détectent aussi des différences entre régions et entre enseignes comptant au moins 30 stations.
+
+La corrélation de rang de Spearman entre le nombre de services et le prix du gazole est faible ($\rho=-0{,}095$). Une station offrant davantage de services n'est donc pas systématiquement plus chère. La proximité géographique peut rendre les observations dépendantes. Nous privilégions les tailles d'écart dans l'interprétation.
+
+\chap{Méthodologie expérimentale}
+\sous{Question de généralisation}
+Nous évaluons la capacité d'un modèle à estimer le prix d'une station dont il n'a jamais vu les données. Le découpage aléatoire groupé réserve environ 20~\% des stations au test avec une graine de 42. Tous les prix d'une station restent du même côté. Pour le gazole, l'instantané contient 6\,621 stations d'apprentissage et 1\,664 de test. Le quotidien en contient respectivement 6\,489 et 1\,620.
+
+Nous reprenons le découpage du notebook 01 et reconstruisons les variables après l'enrichissement. Un modèle par carburant utilise la région, le code routier, l'enseigne et les six variables de services. L'identifiant, les coordonnées, le prix des autres carburants et la date de mise à jour sont exclus.
+
+\sous{Validation et réglages}
+Sur les seules stations d'apprentissage, la validation croisée en trois plis affecte successivement chaque groupe à la validation. L'encodage des catégories en indicateurs binaires et la standardisation numérique sont ajustés à nouveau dans chaque pli. Les modalités comptant moins de 20 occurrences sont regroupées. Une enseigne sans correspondance reçoit une modalité spécifique.
+
+Nous comparons des réglages limités et reproductibles. Pour Ridge, $\alpha$ vaut 1 ou 20. La profondeur des arbres simples est de 4 ou 8. Les forêts de 70 arbres imposent 5 ou 20 observations par feuille. Le gradient boosting par histogrammes utilise 80 itérations et au plus 7 ou 15 feuilles par arbre. La sélection repose sur la moyenne des scores de validation.
+
+\sous{Comment lire les métriques ?}
+Pour $n$ stations, $y_i$ désigne le prix observé en centimes par litre et $\hat y_i$ le prix estimé. Nous calculons
+\[
+\mathrm{MAE}=\frac{1}{n}\sum_{i=1}^{n}|y_i-\hat y_i|,\qquad
+\mathrm{RMSE}=\sqrt{\frac{1}{n}\sum_{i=1}^{n}(y_i-\hat y_i)^2}.
+\]
+La MAE représente l'écart absolu moyen. La RMSE donne davantage de poids aux grandes erreurs. Le coefficient $R^2$ compare la somme des erreurs quadratiques à la dispersion autour du prix moyen du test.
+
+Pour la classification, le F1 macro donne le même poids aux trois niveaux de prix. Nous maximisons ce score en validation. L'exactitude complète la lecture en indiquant la proportion de classes correctement prédites.
+
+\chap{Entraînement et évaluation des modèles}
+\sous{Comparaison en validation croisée}
+Le tableau indique le meilleur réglage de chaque famille sur le gazole. Les erreurs sont exprimées en centimes par litre. Une valeur faible est préférable.
+\begin{center}
+\begin{tabular}{@{}lrr@{}}\toprule
+Modèle & MAE instantané & MAE quotidien\\\midrule
+Médiane d'apprentissage & 7,541 & 7,355\\
+Régression linéaire & 5,143 & 5,000\\
+Ridge & 5,144 & 5,003\\
+Arbre de décision & 5,418 & 5,279\\
+Forêt aléatoire & \textbf{4,934} & 4,875\\
+Gradient boosting & 4,940 & \textbf{4,820}\\\bottomrule
+\end{tabular}
+\end{center}
+La forêt aléatoire et le gradient boosting se tiennent à moins de 0,01~c\texteuro{}/L sur l'instantané. Cet écart est inférieur à la dispersion des scores entre les trois plis. On ne peut donc pas affirmer qu'une famille domine systématiquement l'autre.
+
+\sous{Performance sur les stations de test}
+\begin{center}
+\begin{tabular}{@{}llrrr@{}}\toprule
+Flux & Modèle & MAE & RMSE & $R^2$\\\midrule
+Instantané & Médiane & 7,58 & 10,15 & $-0,059$\\
+ & Forêt aléatoire & 5,01 & 6,67 & 0,543\\
+Quotidien & Médiane & 7,18 & 9,55 & $-0,031$\\
+ & Gradient boosting & 4,86 & 6,36 & 0,543\\\bottomrule
+\end{tabular}
+\end{center}
+Le modèle retenu réduit l'erreur absolue moyenne d'environ 34~\% sur l'instantané et 32~\% sur le quotidien par rapport à la médiane du même flux. Pour un plein de 50 litres, l'erreur absolue moyenne de l'instantané correspond à environ 2,50~\texteuro{}.
+
+\sous{Transfert aux autres carburants}
+Nous réentraînons la configuration retenue sur le gazole pour chaque produit de l'instantané. Les performances diffèrent selon le carburant et la taille du test.
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Produit & Stations de test & MAE médiane & MAE modèle & $R^2$\\\midrule
+E10 & 1\,331 & 4,59 & 3,37 & 0,477\\
+E85 & 563 & 4,97 & 2,82 & 0,586\\
+GPLc & 139 & 5,94 & 4,68 & 0,262\\
+SP95 & 360 & 3,89 & 3,35 & 0,210\\
+SP98 & 1\,267 & 4,17 & 3,08 & 0,526\\\bottomrule
+\end{tabular}
+\end{center}
+Le gain est limité pour le SP95. Sur le GPLc, les 139 stations de test justifient une prudence supplémentaire.
+
+\chap{Classification et interprétation des facteurs}
+\sous{Peut-on distinguer trois niveaux de prix ?}
+Chaque pli définit deux seuils à partir des terciles du gazole d'apprentissage. Pour le modèle final de l'instantané, les seuils sont de 192,9 et 199,9~c\texteuro{}/L. Un prix égal à un seuil reste dans la catégorie inférieure. Les trois classes décrivent donc une position relative dans le flux étudié.
+
+Nous comparons régression logistique, voisins proches, arbre, forêt et gradient boosting. Sur le test de l'instantané, le boosting classe correctement 63,8~\% des stations, contre 33,3~\% pour la classe majoritaire. Sur le quotidien, la régression logistique atteint 63,6~\%, contre 37,5~\%. Les scores F1 macro correspondants sont 0,637 et 0,630.
+\graph{.97}{instantane_v2_test.png}{Figure 3. Gazole, instantané v2. À gauche, la diagonale correspond à une prédiction parfaite. À droite, la diagonale de la matrice regroupe les classes correctement prédites.}
+
+\sous{Contribution à la prédiction du prix}
+Nous mélangeons les valeurs d'un facteur entre les stations de test quinze fois et mesurons l'augmentation moyenne de la MAE. Les variables de services sont déplacées ensemble pour préserver leurs combinaisons.
+\begin{center}
+\begin{tabular}{@{}lrr@{}}\toprule
+Facteur permuté & Instantané (c\texteuro{}/L) & Quotidien (c\texteuro{}/L)\\\midrule
+Enseigne & 2,83 & 2,42\\
+Type de route & 0,68 & 0,77\\
+Services & 0,52 & 0,37\\
+Région & 0,45 & 0,43\\\bottomrule
+\end{tabular}
+\end{center}
+L'enseigne fournit le signal prédictif le plus important dans les deux flux. Le chiffre de 2,83 mesure une dégradation de la prédiction. Il ne représente pas une différence de prix entre deux marques.
+
+Une régression Ridge complémentaire compare, pour chaque station de test, deux prédictions qui diffèrent seulement par le code routier. Le contraste moyen autoroute moins route vaut 13,21~c\texteuro{}/L dans l'instantané et 13,84 dans le quotidien. Cette moyenne ajustée et l'écart brut entre médianes répondent à des questions différentes. Aucune des deux ne démontre un effet causal.
+
+\chap{Segmentation des stations}
+\sous{Construire des profils comparables}
+Pour chaque station $s$, carburant $c$ et journée $t$, nous calculons l'écart entre le prix déclaré et la médiane du même carburant dans le flux étudié.
+\[
+d_{s,c,t}=p_{s,c,t}-\operatorname{médiane}_{j}(p_{j,c,t}).
+\]
+La matrice contient six écarts, six indicateurs de prix absent et le nombre de services. Les valeurs manquantes sont imputées par la médiane avant standardisation. L'absence d'un prix peut provenir d'une rupture ou du seuil d'ancienneté. Elle ne prouve pas que la station ne vend jamais ce carburant.
+
+Nous ajustons K-Means sur l'ensemble du réseau pour $k$ allant de 2 à 10. Nous recherchons la meilleure silhouette sur 1\,500 stations fixes par flux, sous la condition que chaque groupe rassemble au moins 3~\% du réseau. L'inertie et l'accord entre deux initialisations complètent cette lecture.
+\graph{1}{choix_k.png}{Figure 4. Évolution des indicateurs selon le nombre de groupes. La stabilité mesure l'accord entre deux initialisations par l'indice de Rand ajusté.}
+
+\sous{Comparaison des algorithmes}
+Nous réajustons les méthodes sur le même échantillon de 1\,500 stations par flux. Pour DBSCAN, nous indiquons le réglage testé donnant la meilleure silhouette hors bruit. La couverture mesure la part des stations qui reçoivent un groupe.
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+&\multicolumn{2}{c}{Instantané}&\multicolumn{2}{c}{Quotidien}\\
+Méthode & Silhouette & Couverture & Silhouette & Couverture\\\midrule
+K-Means & 0,271 & 100~\% & 0,385 & 100~\%\\
+CAH de Ward & 0,154 & 100~\% & 0,511 & 100~\%\\
+Mélange gaussien & 0,186 & 100~\% & 0,404 & 100~\%\\
+DBSCAN & 0,364 & 95,6~\% & 0,350 & 95,4~\%\\\bottomrule
+\end{tabular}
+\end{center}
+DBSCAN distingue cinq groupes dans l'instantané pour ce réglage, avec 4,4~\% de bruit. La classification ascendante hiérarchique (CAH) obtient le meilleur score sur le quotidien. Nous utilisons K-Means comme référence commune pour décrire toutes les stations. Le choix privilégie la couverture et la comparabilité des profils.
+
+\chap{Lecture des groupes et robustesse}
+\sous{Deux profils sur le réseau complet}
+Le critère retenu sélectionne deux groupes par flux. Nous les ordonnons par écart moyen croissant. Chaque station reçoit un écart moyen sur ses seuls carburants éligibles. Le tableau présente ensuite la médiane de ces écarts dans chaque groupe.
+\begin{center}\small
+\begin{tabular}{@{}llrrrr@{}}\toprule
+Flux & Groupe & Stations & Écart (c\texteuro{}/L) & Services$^{*}$ & Autoroutes\\\midrule
+Instantané & 1 & 7\,015 & $-0,94$ & 6 & 0,54~\%\\
+ & 2 & 1\,464 & $+9,70$ & 7 & 24,32~\%\\
+Quotidien & 1 & 7\,237 & $-0,75$ & 6 & 0,58~\%\\
+ & 2 & 1\,110 & $+10,79$ & 7 & 31,62~\%\\\bottomrule
+\end{tabular}\par
+\footnotesize $^{*}$Nombre médian de services par station.
+\end{center}
+Les stations du premier profil affichent des prix proches des médianes. Dans l'instantané, le deuxième profil rassemble environ 17~\% des stations et présente des prix relativement élevés. Même dans ce groupe, trois stations sur quatre environ se trouvent hors autoroute.
+\graph{1}{instantane_v2_profils.png}{Figure 5. À gauche, projection par analyse en composantes principales (ACP). À droite, part des stations ayant un prix retenu pour chaque carburant.}
+\sous{Jusqu'où interpréter cette séparation ?}
+Quand K-Means est ajusté sur le réseau complet puis évalué sur l'échantillon, la silhouette atteint 0,240 pour l'instantané et 0,291 pour le quotidien. Les profils se chevauchent. La différence avec le tableau précédent vient du périmètre d'ajustement.
+
+Sur les 8\,335 stations communes, l'indice de Rand ajusté entre les deux partitions atteint 0,791. Un indice de 1 correspond à des partitions identiques. Les deux relevés sont proches dans le temps, ce qui limite la portée de cet accord.
+
+En retirant les montants et en regroupant les stations selon la route, les services et les carburants renseignés, l'accord avec la segmentation initiale tombe à 0,033 et 0,035. La définition de la ressemblance change donc fortement le résultat.
+
+\chap{Évolution des prix sur trente jours}
+\sous{Suivre les mêmes stations}
+Nous avons traité une archive par jour du 12 novembre au 11 décembre 2026. Après dédoublonnage, les 983\,192 observations donnent 789\,845 prix éligibles dans 9\,673 stations distinctes. La date du fichier fixe la journée observée. La validité est évaluée en fin de journée, à 23~h~59~min~59~s, heure de Paris. Un prix déclaré peut rester éligible plusieurs jours. Nous n'interpolons aucun prix absent.
+
+Pour chaque carburant, le panel constant comprend les stations ayant un prix éligible chacun des trente jours. Sa moyenne donne le même poids à chaque station. Nous la comparons à la moyenne de l'ensemble des stations éligibles du jour. La moyenne mobile rétrospective lisse les fluctuations en utilisant les sept derniers jours disponibles, à partir du septième jour.
+\graph{.89}{evolution.png}{Figure 6. Prix moyens par carburant. Les échelles verticales varient selon le produit.}
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+Produit & Stations & Début (\texteuro{}/L) & Fin (\texteuro{}/L) & Écart (c\texteuro{}/L) & Variation\\\midrule
+Gazole & 3\,948 & 2,144 & 1,983 & $-16,10$ & $-7,51$~\%\\
+SP98 & 2\,490 & 2,113 & 2,011 & $-10,17$ & $-4,81$~\%\\
+SP95 & 635 & 2,046 & 1,947 & $-9,92$ & $-4,85$~\%\\
+E10 & 3\,042 & 2,004 & 1,906 & $-9,72$ & $-4,85$~\%\\
+E85 & 1\,194 & 0,913 & 0,897 & $-1,64$ & $-1,79$~\%\\
+GPLc & 386 & 1,092 & 1,093 & $+0,14$ & $+0,13$~\%\\\bottomrule
+\end{tabular}
+\end{center}
+Les variations utilisent les valeurs avant arrondi. Les effectifs ne s'additionnent pas puisqu'une station peut participer à plusieurs panels. Le gazole connaît la plus forte baisse et le GPLc reste presque stable.
+
+\chap{Écarts géographiques et discussion}
+\sous{Une baisse commune, d'ampleur variable}
+Parmi les 3\,948 stations du panel de gazole, 98,83~\% affichent un prix final inférieur au prix initial. Dans les régions comptant au moins 30 stations suivies, la baisse moyenne varie de 13,08~c\texteuro{}/L en Île-de-France à 17,71~c\texteuro{}/L en Bretagne. La région est reprise du flux quotidien et supposée stable. Les deux stations sans région restent dans le calcul national.
+
+\graph{1}{regions_routes.png}{Figure 7. Évolution du gazole dans les régions suffisamment représentées et différence quotidienne des moyennes entre autoroute et route.}
+Pour les stations dont le code routier reste stable, l'écart moyen autoroute moins route passe de 17,09 à 18,77~c\texteuro{}/L. Le prix moyen baisse donc sur la période alors que cet écart augmente de 1,68~c\texteuro{}/L. Ces moyennes sur panel constant diffèrent des médianes de l'analyse exploratoire.
+
+\sous{Robustesse et limites de l'étude}
+\textbf{Sélection des stations.} La baisse du gazole atteint 16,88~c\texteuro{}/L si l'on utilise toutes les stations disponibles chaque jour, contre 16,10 dans le panel constant. Le sens de la variation se maintient. Le panel favorise néanmoins les stations qui mettent régulièrement leurs tarifs à jour.
+
+\textbf{Variables absentes.} La concurrence locale, les volumes vendus et les coûts d'approvisionnement ne sont pas observés. Les noms d'enseigne demeurent incertains pour une partie du réseau. Les relations mesurées peuvent refléter des facteurs non observés.
+
+\textbf{Portée de l'évaluation.} L'encodage des modalités inconnues a été ajusté après une première exécution sur les mêmes stations de test. La sélection finale s'appuie sur la validation croisée, mais une nouvelle évaluation indépendante consoliderait les performances. Les trente archives servent à décrire le mois. Elles n'ont pas servi à entraîner un prévisionniste.
+
+\chap{Conclusion générale et perspectives}
+\sous{Quels facteurs expliquent les écarts ?}
+L'enseigne et le type de route sont les deux informations les plus utiles pour prédire le prix du gazole dans les modèles retenus. L'erreur absolue moyenne se situe entre 4,86 et 5,01~c\texteuro{}/L. La région et les services apportent une information complémentaire. Un contraste ajusté de 13,21~c\texteuro{}/L sur l'instantané subsiste entre autoroute et route dans le modèle Ridge. Il s'agit d'une association conditionnelle.
+
+\sous{Quelles stations se ressemblent ?}
+La segmentation met en évidence un profil majoritaire proche des médianes et un profil plus cher où les stations autoroutières sont davantage représentées. Les différences de disponibilité des carburants contribuent à cette séparation. Les silhouettes modestes invitent à utiliser ces groupes pour explorer le réseau, en évitant d'en faire une typologie définitive.
+
+\sous{Comment les prix ont-ils évolué ?}
+Sur le mois étudié, la baisse du gazole représente environ 8,05~\texteuro{} sur un plein de 50 litres pour le prix moyen du panel. Les essences SP95, SP98 et E10 reculent d'environ 5~\%. Le GPLc varie peu. Ces évolutions dépendent du produit et de la période de référence.
+
+\sous{Prolongements prioritaires}
+Une première extension consisterait à mesurer la concurrence dans un rayon donné autour de chaque station. On pourrait alors vérifier si la région apporte toujours autant d'information après prise en compte de la densité locale.
+
+Une deuxième extension serait de tester le modèle sur des départements entiers exclus de l'apprentissage. Ce protocole évaluerait sa capacité à généraliser à des territoires nouveaux et réduirait la proximité entre stations d'entraînement et de test.
+
+Enfin, un historique couvrant plusieurs saisons permettrait de distinguer les variations de court terme des mouvements récurrents. Pour évaluer une prévision, il faudrait entraîner le modèle sur le passé et réserver les dernières dates au test.
+
+\clearpage
+\section*{Annexe technique et sources}
+\addcontentsline{toc}{section}{Annexe technique et sources}
+\sous{Reproduire les résultats}
+Le projet utilise Python 3.14.5 avec pandas, NumPy, SciPy, scikit-learn, Matplotlib, Folium et Jupyter. Les versions de l'environnement sont recensées dans \fichier{requirements-lock.txt}. Les chemins des traitements sont relatifs au dossier du projet. Les données simulées de la phase initiale sont exclues du rapport.
+
+Les scripts \fichier{src/import_datagouv.py} et \fichier{src/build_history.py} transforment les exports JSON et les archives ZIP déjà téléchargés. Les étapes ci-dessous correspondent aux fichiers numérotés du dossier \fichier{notebooks/}. Les tableaux de résultats sont enregistrés sous \fichier{reports/}.
+\begin{center}\small
+\begin{tabular}{@{}p{.28\linewidth}p{.64\linewidth}@{}}\toprule
+Étape & Fichier de contrôle principal\\\midrule
+01. Prétraitement & \fichier{preprocessing/resume_nettoyage.csv}\\
+02. Exploration & \fichier{exploration/couverture.csv}\\
+03. Modélisation & \fichier{modelisation/validation_croisee.csv} et \fichier{modelisation/performances.csv}\\
+04. Clustering & \fichier{clustering/choix_k.csv} et \fichier{clustering/comparaison.csv}\\
+05. Historique & \fichier{temporal/audit.csv} et \fichier{temporal/bilan_carburants.csv}\\\bottomrule
+\end{tabular}
+\end{center}
+Les graphiques et tableaux sont issus des traitements du binôme. Le CSV historique contient les statuts d'exclusion. Les manifestes du dossier \fichier{data/raw/} documentent les exports utilisés. Le calcul de la couverture des enseignes figure dans le notebook 02.
+
+\renewcommand{\refname}{Sources des données}
+\begin{thebibliography}{9}\small
+\bibitem{instant} DGCCRF, \href{https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree}{\emph{Prix des carburants en France, flux instantané v2}}. Export JSON du 12 décembre 2026, data.gouv.fr.
+\bibitem{jour} Ministère de l'Économie, \href{https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-quotidien-1}{\emph{Prix des carburants en France, flux quotidien}}. Export du 12 décembre 2026, data.gouv.fr.
+\bibitem{osm} Chiffrex, \href{https://www.data.gouv.fr/datasets/referentiel-des-noms-et-enseignes-de-stations-service-enrichi-par-openstreetmap}{\emph{Référentiel des noms et enseignes de stations-service}}. Version du 6 décembre 2026. \copyright{} contributeurs d'OpenStreetMap et contributions Chiffrex, licence \href{https://opendatacommons.org/licenses/odbl/1-0/}{ODbL}.
+\bibitem{archives} Ministère de l'Économie, \href{https://www.prix-carburants.gouv.fr/rubrique/opendata/}{\emph{Prix des carburants, documentation et archives quotidiennes}}. Relevés du 12 novembre au 11 décembre 2026, licence ouverte.
+\end{thebibliography}
+\end{document}

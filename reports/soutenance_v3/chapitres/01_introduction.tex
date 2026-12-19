@@ -1,0 +1,38 @@
+\chapter{Introduction générale}
+Dans le flux instantané, le prix médian du gazole est de 2,150~\texteuro{}/L sur autoroute et de 1,958~\texteuro{}/L sur route. Pour 50 litres, cette différence représente 9,60~\texteuro{}. Elle soulève une question d'interprétation. Les deux catégories de stations peuvent aussi différer par leur localisation, leur enseigne et les services qu'elles proposent.
+
+\sous{Problématique}
+\textbf{Quels facteurs sont associés aux écarts de prix entre stations françaises, quelles stations se ressemblent et comment les prix évoluent-ils au cours du temps ?}
+
+Nous décomposons cette problématique en trois questions mesurables. Premièrement, dans quelle mesure les caractéristiques disponibles permettent-elles de prédire le prix dans une station absente de l'apprentissage ? Deuxièmement, observe-t-on des profils distincts à partir des prix relatifs et des services ? Troisièmement, la tendance nationale se maintient-elle lorsque nous suivons exactement les mêmes stations ?
+
+\sous{Objectifs et organisation de l'étude}
+\graph{.97}{parcours.png}{Parcours des données et dépendances entre notebooks}{Les données nettoyées alimentent deux analyses complémentaires. Les archives quotidiennes servent au suivi temporel.}
+Le notebook 01 prépare les données et fixe la répartition des stations. Le 02 complète les enseignes. Les notebooks 03 et 04 abordent respectivement la prédiction et la segmentation. Le 05 contrôle les trente archives et compare les évolutions à périmètre constant.
+
+Le prix étudié est le prix déclaré au litre. Chaque station pèse autant dans les moyennes. En l'absence de volumes vendus, ces moyennes ne permettent pas de mesurer la dépense moyenne effective des automobilistes.
+
+\clearpage
+\section{Démarche de découverte de connaissances}
+Nous suivons le processus KDD (\emph{Knowledge Discovery in Databases}). La question posée détermine à chaque étape ce que représente une ligne. Pour expliquer un prix, nous suivons un couple station-carburant. Pour comparer des profils, nous représentons chaque station par une ligne. Pour mesurer une évolution, nous ajoutons la date au couple station-carburant.
+
+\begin{center}\small
+\captionof{table}{Application des cinq étapes KDD aux prix à la pompe}
+\begin{tabular}{@{}p{.2\linewidth}p{.375\linewidth}p{.34\linewidth}@{}}\toprule
+Étape & Décision du binôme & Contrôle associé\\\midrule
+Sélection & Retenir six carburants, deux flux et trente archives. & Vérifier la provenance et les dates des fichiers.\\
+Nettoyage & Écarter les montants invalides, les prix trop anciens et les ruptures actives. & Compter les exclusions et comparer trois seuils d'âge.\\
+Transformation & Ajouter les enseignes, calculer les prix relatifs et encoder les catégories. & Contrôler les jointures et isoler le test avant ajustement.\\
+Fouille de données & Estimer les prix, attribuer des classes et regrouper les stations. & Comparer aux références et examiner les stations mal prédites.\\
+Interprétation & Confronter les profils, les flux et les trajectoires. & Examiner la couverture et les effets de composition.\\\bottomrule
+\end{tabular}
+\end{center}
+\section{Trois critères pour juger les résultats}
+\ligne{Prédire un prix dans une station inconnue}
+Un modèle est utile s'il réduit l'erreur par rapport à une règle simple, celle qui attribue à toutes les stations la médiane observée pendant l'apprentissage. Nous vérifions aussi si ce gain moyen masque des écarts entre types de route.
+
+\ligne{Reconnaître des stations similaires}
+Nous confrontons les groupes obtenus avec et sans les montants des prix. Cette comparaison permet de distinguer la proximité tarifaire de la ressemblance des équipements et de l'offre.
+
+\ligne{Mesurer une tendance sur les mêmes stations}
+Le nombre de stations publiant un prix récent varie chaque jour. Nous calculons donc une seconde trajectoire sur un ensemble fixe. Si les deux trajectoires divergent, la composition du réseau peut influencer l'évolution mesurée.

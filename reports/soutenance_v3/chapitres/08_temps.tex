@@ -1,0 +1,31 @@
+\chapter{Évolution des prix et discussion}
+\sous{Suivre les mêmes stations}
+Nous avons traité une archive par jour du 12 novembre au 11 décembre 2026. Après dédoublonnage, les 983\,192 observations donnent 789\,845 prix éligibles dans 9\,673 stations distinctes. La date du fichier fixe la journée observée. La validité est évaluée en fin de journée, à 23~h~59~min~59~s, heure de Paris. Un prix déclaré peut rester éligible plusieurs jours. Nous n'interpolons aucun prix absent.
+
+Pour chaque carburant, le panel constant comprend les stations ayant un prix éligible chacun des trente jours. Sa moyenne donne le même poids à chaque station. Nous la comparons à la moyenne de l'ensemble des stations éligibles du jour. La moyenne mobile rétrospective lisse les fluctuations en utilisant les sept derniers jours disponibles, à partir du septième jour.
+\graph{.89}{evolution.png}{Évolution des six carburants sur trente jours}{Prix moyens par carburant. Les échelles verticales varient selon le produit.}
+\begin{center}\small
+\captionof{table}{Évolution des prix à panel constant}\begin{tabular}{@{}lrrrrr@{}}\toprule
+Produit & Stations & Début (\texteuro{}/L) & Fin (\texteuro{}/L) & Écart (c\texteuro{}/L) & Variation\\\midrule
+Gazole & 3\,948 & 2,144 & 1,983 & $-16,10$ & $-7,51$~\%\\
+SP98 & 2\,490 & 2,113 & 2,011 & $-10,17$ & $-4,81$~\%\\
+SP95 & 635 & 2,046 & 1,947 & $-9,92$ & $-4,85$~\%\\
+E10 & 3\,042 & 2,004 & 1,906 & $-9,72$ & $-4,85$~\%\\
+E85 & 1\,194 & 0,913 & 0,897 & $-1,64$ & $-1,79$~\%\\
+GPLc & 386 & 1,092 & 1,093 & $+0,14$ & $+0,13$~\%\\\bottomrule
+\end{tabular}
+\end{center}
+Les variations utilisent les valeurs avant arrondi. Les effectifs ne s'additionnent pas puisqu'une station peut participer à plusieurs panels. Le gazole connaît la plus forte baisse et le GPLc reste presque stable.
+\clearpage\section{Différences régionales et limites}
+\subsection*{Une baisse commune, d'ampleur variable}
+Parmi les 3\,948 stations du panel de gazole, 98,83~\% affichent un prix final inférieur au prix initial. Dans les régions comptant au moins 30 stations suivies, la baisse moyenne varie de 13,08~c\texteuro{}/L en Île-de-France à 17,71~c\texteuro{}/L en Bretagne. La région est reprise du flux quotidien et supposée stable. Les deux stations sans région restent dans le calcul national.
+
+\graph{1}{regions_routes.png}{Écarts régionaux et routiers du gazole}{Évolution du gazole dans les régions suffisamment représentées et différence quotidienne des moyennes entre autoroute et route.}
+Pour les stations dont le code routier reste stable, l'écart moyen autoroute moins route passe de 17,09 à 18,77~c\texteuro{}/L. Le prix moyen baisse donc sur la période alors que cet écart augmente de 1,68~c\texteuro{}/L. Ces moyennes sur panel constant diffèrent des médianes de l'analyse exploratoire.
+
+\subsection*{Robustesse et limites de l'étude}
+\textbf{Sélection des stations.} La baisse du gazole atteint 16,88~c\texteuro{}/L si l'on utilise toutes les stations disponibles chaque jour, contre 16,10 dans le panel constant. Le sens de la variation se maintient. Le panel favorise néanmoins les stations qui mettent régulièrement leurs tarifs à jour.
+
+\textbf{Variables absentes.} La concurrence locale, les volumes vendus et les coûts d'approvisionnement ne sont pas observés. Les noms d'enseigne demeurent incertains pour une partie du réseau. Les relations mesurées peuvent refléter des facteurs non observés.
+
+\textbf{Portée de l'évaluation.} L'encodage des modalités inconnues a été ajusté après une première exécution sur les mêmes stations de test. La sélection finale s'appuie sur la validation croisée, mais une nouvelle évaluation indépendante consoliderait les performances. Les trente archives servent à décrire le mois. Elles n'ont pas servi à entraîner un prévisionniste.

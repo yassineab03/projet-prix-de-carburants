@@ -1,0 +1,122 @@
+% Rapport autonome : placer main.tex, references.tex, chapitres/ et figures/ dans le même répertoire.
+% Compiler deux fois avec pdfLaTeX, ou exécuter tectonic main.tex.
+\documentclass[11pt,a4paper]{report}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern,textcomp,amsmath,graphicx,xcolor,booktabs,geometry,fancyhdr}
+\geometry{left=24mm,right=24mm,top=24mm,bottom=24mm,headheight=15pt}
+\definecolor{marine}{HTML}{15583F}
+\definecolor{bleu}{HTML}{17558B}
+\usepackage[colorlinks=true,linkcolor=bleu,urlcolor=bleu,citecolor=bleu]{hyperref}
+\hypersetup{pdftitle={Prix des carburants en France},pdfauthor={Ikram Mellakh et Yassine Abderrazik}}
+\graphicspath{{figures/}}
+
+\usepackage{caption,array}
+\captionsetup{font=small,labelfont={bf,color=bleu},justification=centering}
+\renewcommand{\familydefault}{\rmdefault}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{marine}EMSI \quad / \quad Data Mining}
+\fancyhead[R]{\small\sffamily\color{marine}\nouppercase{\leftmark}}
+\renewcommand{\chaptermark}[1]{\markboth{Chapitre \thechapter}{}}
+\fancyfoot[L]{\footnotesize\sffamily\color{bleu}EMSI \quad / \quad Data Mining 2026--2027 \quad / \quad Équipe 11}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[L]{\footnotesize\sffamily\color{bleu}EMSI \quad / \quad Data Mining 2026--2027 \quad / \quad Équipe 11}\fancyfoot[R]{\small\color{bleu}\thepage}}
+\newcommand{\noteverte}[1]{\par\medskip\noindent\begingroup\setlength{\fboxsep}{8pt}\colorbox{bleu!7}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\color{bleu}#1}}\endgroup\par}
+\fancyfoot[R]{\small\sffamily\color{bleu}\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.22}
+\setcounter{tocdepth}{1}
+\raggedbottom
+\setlength{\emergencystretch}{2em}
+\makeatletter
+\newcommand{\titrebloc}[1]{{\color{marine}\vskip 5pt
+\raggedright\LARGE\bfseries #1\par\vskip 7pt\hrule height 1.2pt}\vskip 11pt}
+\def\@makechapterhead#1{{\noindent\colorbox{marine}{\strut\hspace{4pt}\color{white}\small\sffamily\bfseries\MakeUppercase{\@chapapp}\space\thechapter\hspace{4pt}}\par}\vspace{2pt}\titrebloc{#1}}
+\def\@makeschapterhead#1{\titrebloc{#1}}
+\renewcommand{\section}{\@startsection{section}{1}{0pt}{-2.4ex plus -.5ex}{.65ex}{\large\bfseries\color{bleu}}}
+\makeatother
+\newcommand{\sous}[1]{\section{#1}}
+\newcommand{\graph}[4]{\par\begingroup\centering\includegraphics[width=#1\linewidth,height=.34\textheight,keepaspectratio]{#2}\par\captionof{figure}[#3]{#4}\endgroup}
+\newcommand{\fichier}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\encadrant}{Hiba \textsc{El Balbali}} % Saisir ici le nom de l'encadrant si confirmé
+\newcommand{\ligne}[1]{\par\smallskip\textcolor{bleu}{\bfseries #1}\par}
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\noindent\begin{minipage}{.48\linewidth}
+{\sffamily\bfseries\color{marine}\large DATA MINING}\\[3pt]
+{\small 5\textsuperscript{e} année, ingénierie informatique}
+\end{minipage}\hfill
+\begin{minipage}{.48\linewidth}\raggedleft\includegraphics[width=.97\linewidth]{emsi.png}\end{minipage}
+\vspace{34mm}
+\begin{center}
+{\large\bfseries Rapport scientifique de soutenance}\\[12mm]
+{\color{marine}\hrule height 1.6pt}
+\vspace{9mm}
+{\color{marine}\fontsize{28}{34}\selectfont\bfseries Prix des carburants en France\par}
+\vspace{4mm}
+{\Large\color{bleu}Analyse des écarts entre stations, segmentation\\[3pt] et suivi des prix sur trente jours\par}
+\vspace{9mm}
+{\color{marine}\hrule height 1.6pt}
+\vspace{9mm}
+{\large\bfseries\color{bleu}Équipe 11 \quad / \quad Données de novembre et décembre 2026}
+\end{center}
+\vfill
+\begin{minipage}[t]{.48\linewidth}
+\textbf{Réalisé par}\\[5pt]Ikram \textsc{Mellakh}\\Yassine \textsc{Abderrazik}
+\end{minipage}\hfill
+\begin{minipage}[t]{.48\linewidth}\raggedleft
+
+\textbf{Encadrante}\\[5pt]\encadrant
+\end{minipage}
+\vspace{18mm}
+\begin{center}\bfseries Année universitaire 2026--2027\end{center}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\chapter*{Remerciements}
+Nous remercions notre encadrante, Mme Hiba El Balbali, pour son accompagnement dans le cadre du module de Data Mining. Ce projet nous a permis de relier les méthodes étudiées à une question concrète, celle des écarts de prix entre stations-service.
+
+Nous remercions également l'EMSI pour le cadre de formation, ainsi que les organismes publics qui diffusent les prix et leurs archives. Les contributions d'OpenStreetMap et de Chiffrex nous ont permis d'étudier une information absente des flux de prix, l'enseigne des stations.
+\vfill
+\begin{flushright}\itshape Ikram Mellakh et Yassine Abderrazik\end{flushright}
+\chapter*{Résumé}\markboth{Résumé}{}
+
+Dans quelle mesure peut-on estimer le prix du gazole à partir des caractéristiques d'une station ? Nous avons croisé deux flux publics de prix avec un référentiel d'enseignes, puis étudié séparément trente archives quotidiennes. Le choix du gazole comme fil conducteur permet de comparer des stations qui vendent le même produit.
+
+Sur les stations réservées au test, l'erreur absolue moyenne atteint \textbf{5,01 centimes par litre} pour l'instantané, contre 7,58 avec la médiane d'apprentissage. Parmi les quatre familles de variables étudiées, l'enseigne apporte le plus d'information aux modèles retenus. Une segmentation distingue deux profils qui se recouvrent partiellement.
+
+Enfin, dans les 3\,948 stations disposant d'un prix de gazole éligible chaque jour, le prix moyen recule de \textbf{16,10 centimes par litre} entre le 12 novembre et le 11 décembre 2026. Ce résultat décrit la période observée. La prévision des prix futurs reste une question ouverte.
+
+\noteverte{\textbf{Mots-clés}\quad Prix à la pompe, régression, classification, segmentation, panel de stations.}
+
+
+\bigskip
+\section*{Abstract}
+We study retail fuel prices in France using two public snapshots and thirty daily archives. We match stations to a brand directory and reserve entire stations for testing. For diesel, the random forest achieves a mean absolute error of 5.01 euro cents per litre on the instantaneous dataset. Permutation tests identify brand as the strongest predictor. Two station profiles emerge, though they overlap. Across the 3,948 stations with eligible diesel prices on all thirty days, the average price fell by 16.10 euro cents per litre. These findings describe observed associations and do not establish causality.
+
+\noteverte{\textbf{Keywords}\quad Fuel prices, regression, classification, clustering, balanced panel.}\ligne{Conventions de lecture}
+Dans les tableaux, \texteuro{}/L désigne un prix en euros par litre et c\texteuro{}/L un montant en centimes par litre. Un prix éligible satisfait les règles de qualité du chapitre 4. Un panel constant regroupe les stations suivies à chaque date pour un carburant donné.
+
+\begingroup\small\setlength{\parskip}{1pt}
+\linespread{1.04}\selectfont\tableofcontents
+\clearpage\linespread{1.1}\selectfont\phantomsection\addcontentsline{toc}{chapter}{Liste des figures}\listoffigures
+\clearpage\phantomsection\addcontentsline{toc}{chapter}{Liste des tableaux}\listoftables
+\endgroup
+\clearpage\pagenumbering{arabic}
+\input{chapitres/01_introduction}
+\input{chapitres/02_etat_art}
+\input{chapitres/03_donnees}
+\input{chapitres/04_pretraitement}
+\addtocontents{toc}{\protect\newpage}\input{chapitres/05_architecture}
+\input{chapitres/06_modeles}
+\input{chapitres/07_segmentation}
+\input{chapitres/08_temps}
+\input{chapitres/09_discussion}
+\input{chapitres/09_conclusion}
+
+\input{chapitres/annexe}
+\input{chapitres/parametres}
+\input{references}
+\end{document}
+

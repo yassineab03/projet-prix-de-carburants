@@ -1,0 +1,28 @@
+\appendix\chapter{Reproductibilité des expériences}
+\sous{Reproduire les résultats}
+Le projet utilise Python 3.14.5 avec pandas, NumPy, SciPy, scikit-learn, Matplotlib, Folium et Jupyter. Les versions de l'environnement sont recensées dans \fichier{requirements-lock.txt}. Les chemins des traitements sont relatifs au dossier du projet. Les données simulées de la phase initiale sont exclues du rapport.
+
+Les scripts \fichier{src/import_datagouv.py} et \fichier{src/build_history.py} transforment les exports JSON et les archives ZIP déjà téléchargés. Les étapes ci-dessous correspondent aux fichiers numérotés du dossier \fichier{notebooks/}. Les tableaux de résultats sont enregistrés sous \fichier{reports/}.
+\begin{center}\small
+\captionof{table}{Fichiers de contrôle par étape}\begin{tabular}{@{}p{.28\linewidth}p{.64\linewidth}@{}}\toprule
+Étape & Fichier de contrôle principal\\\midrule
+01. Prétraitement & \fichier{preprocessing/resume_nettoyage.csv}\\
+02. Exploration & \fichier{exploration/couverture.csv}\\
+03. Modélisation & \fichier{modelisation/validation_croisee.csv} et \fichier{modelisation/performances.csv}\\
+04. Clustering & \fichier{clustering/choix_k.csv} et \fichier{clustering/comparaison.csv}\\
+05. Historique & \fichier{temporal/audit.csv} et \fichier{temporal/bilan_carburants.csv}\\\bottomrule
+\end{tabular}
+\end{center}
+Les graphiques et tableaux sont issus des traitements du binôme. Le CSV historique contient les statuts d'exclusion. Les manifestes du dossier \fichier{data/raw/} documentent les exports utilisés. Le calcul de la couverture des enseignes figure dans le notebook 02.
+\sous{Exécution depuis la racine du projet}
+Les commandes suivantes supposent que les fichiers bruts et les bibliothèques sont disponibles dans l'environnement Python actif. Les deux premières reconstruisent les tables sources. La dernière illustre l'exécution d'un notebook par son nom.
+\begingroup\small
+\begin{verbatim}
+python src/import_datagouv.py
+python src/build_history.py
+python src/execute_preprocessing_notebook.py 05_analyse_temporelle.ipynb
+\end{verbatim}
+\endgroup
+Le lanceur sans argument exécute le notebook 01. Pour les notebooks 02 à 04, préciser le nom complet du fichier. Les exports sont régénérés à chaque exécution. Il convient de conserver les paramètres et les versions des données pour comparer deux exécutions.
+
+Les tableaux de prix donnent des moyennes ou des médianes selon la question posée. Les calculs utilisent les valeurs avant arrondi. Les intervalles de disponibilité sont évalués à la date de référence de chaque traitement.
